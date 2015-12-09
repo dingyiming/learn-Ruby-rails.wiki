@@ -1,10 +1,18 @@
-文章管理功能
-在第五节实验中，我们已经实现了文章的相关管理页面，这一节中，我们将实现文章管理的后台逻辑。文章管理功能主要包含显示，编辑，删除和创建功能。分别对应了PostsController控制器中的index, show, admin_index, create, edit和update动作。在开始实现这些后台逻辑之前，我们需要调整下之前设置的路由，之前设置的路由效果如下图：
+## 文章管理功能
+
+在第五节实验中，我们已经实现了文章的相关管理页面，
+
+这一节中，我们将实现文章管理的后台逻辑。文章管理功能主要包含显示，编辑，删除和创建功能。分别对应了PostsController控制器中的index, show, admin_index, create, edit和update动作。
+
+在开始实现这些后台逻辑之前，我们需要调整下之前设置的路由，之前设置的路由效果如下图：
 
 此处输入图片的描述
 
-仔细查看，会发现没有/posts/:id路由，但是我们需要这个路径用于显示文章。同时我们会发现POST /posts/:id/comments 这条路由没有名称，下面我们修改下app/config/routes.rb路由配置文件，将其修改为以下内容：
+仔细查看，会发现没有/posts/:id路由，但是我们需要这个路径用于显示文章。同时我们会发现POST /posts/:id/comments 这条路由没有名称
 
+下面我们修改下app/config/routes.rb路由配置文件，将其修改为以下内容：
+
+```
 Rails.application.routes.draw do
   root 'posts#index'
 
@@ -27,8 +35,12 @@ Rails.application.routes.draw do
     resources :comments, only: [:destroy]
   end
 end
+```
+
+
 我们先来看看有视图的文章控制器方法是怎么实现的。需要显示页面地方主要有：博客项目首页，每一篇博文的详情页面，管理员管理博文的页面，新建博文页面以及更新博文页面，这五个页面分别对应了index，show，admin_index，new，edit方法，这五个方法对应的视图文件在app/views/posts目录下，视图名称和方法同名。五个方法具体实现如下：
 
+```
   def index
     # 查询返回所有的文章，按创建时间倒序排序
     @posts = Post.order(created_at: :desc)
@@ -55,15 +67,25 @@ end
   def edit
     @post = Post.find(params[:id])
   end
-可以看到，实现非常简单，只是简单的查询数据库操作，这些方法中的实例变量(以@开头的变量）都会传递到相应的视图中去，而这些方法默认渲染的视图就是和方法同名的视图，关于这一点我们已经在前面的实验中学习过了。我们在show方法中创建了一个@comment实例变量，之所以创建这个变量是由于我们会在app/views/posts/show.html.erb视图中使用它用于渲染发布评论的表单。new方法中的@post实例变量也是同样的作用，让我们看下new方法对应的视图文件app/views/posts/new.html.erb的代码：
+```
 
+可以看到，实现非常简单，只是简单的查询数据库操作，这些方法中的实例变量(以@开头的变量）都会传递到相应的视图中去，而这些方法默认渲染的视图就是和方法同名的视图，关于这一点我们已经在前面的实验中学习过了。
+
+我们在show方法中创建了一个@comment实例变量，之所以创建这个变量是由于我们会在`app/views/posts/show.html.erb`视图中使用它用于渲染发布评论的表单。
+
+new方法中的@post实例变量也是同样的作用，让我们看下new方法对应的视图文件`app/views/posts/new.html.erb`的代码：
+
+```
 <%- model_class = Post -%>
 <div class="page-header">
   <h1><%=t '.title', :default => [:'helpers.titles.new', 'New %{model}'], :model => model_class.model_name.human.titleize %></h1>
 </div>
 <%= render :partial => 'form' %>
+```
+
 以上就是app/views/posts/new.html.erb的代码，其主要作用是渲染了app/views/posts/_form.html.erb局部视图，我们接着看下这个局部视图的具体代码：
 
+```
 <%= form_for @post, :html => { :class => "form-horizontal post" } do |f| %>
     <% if @post.errors.any? %>
     <div id="error_expl" class="panel panel-danger">
@@ -101,18 +123,24 @@ end
             posts_path, :class => 'btn btn-default' %>
   </div>
 <% end %>
+```
+
 这个局部视图的作用是根据@post变量渲染出表单，form_for方法是 Rails 内置用于渲染表单的帮助方法。这个表单渲染后生成的关键部分代码如下：
 
+```
 <form accept-charset="UTF-8" action="/admin/posts" class="form-horizontal post" id="new_post" method="post">
   <input id="post_id" name="post[id]" type="hidden">
   <input class="form-control" id="post_title" name="post[title]" type="text">    </div>
   <textarea class="form-control" id="post_text" name="post[text]" rows="8"></textarea>
   <input class="btn btn-success" name="commit" type="submit" value="Create Post">  <a class="btn btn-default" href="/admin/posts">Cancel</a>
 </form>
-以上生成的表单，我们去掉了其他 HTML 代码，只留下了表单的关键的 HTML 代码。需要注意的是，POST方法提交的参数名是用形如post[title]的名称表示的，这样POST方法提交成功后，在 Rails 中，可以使用params[:post][:title]的形式访问到提交的post[title]参数。
+```
+
+以上生成的表单，我们去掉了其他 HTML 代码，只留下了表单的关键的 HTML 代码。需要注意的是，POST方法提交的参数名是用形如post[title]的名称表示的，这样POST方法提交成功后，在 Rails 中，可以使用`params[:post][:title]`的形式访问到提交的post[title]参数。
 
 接着，我们实现操作 Post 文章对象的方法：create, update, destroy方法，这些方法的具体代码如下：
 
+```
   # 创建文章
   def create
     # 根据传递的参数创建文章
@@ -154,8 +182,15 @@ end
   def post_params
     params.require(:post).permit(:title, :text)
   end
-以上几个方法的实现都大同小异。我们主要分析下create方法。在分析new方法时，我们知道new方法对应的视图将渲染一个表单，该表单提交的地址执行的控制器方法就是create方法。当我们提交new方法的表单时，在create方法中可以通过params[:post]访问到提交的所有参数。我们可以用params[:post]的值创建一个新的 Post对象，如下代码：
+  ```
 
+以上几个方法的实现都大同小异。我们主要分析下create方法。
+
+在分析new方法时，我们知道new方法对应的视图将渲染一个表单，该表单提交的地址执行的控制器方法就是create方法。当我们提交new方法的表单时，在create方法中可以通过params[:post]访问到提交的所有参数。
+
+我们可以用params[:post]的值创建一个新的 Post对象，如下代码：
+
+```
   # 创建文章
   def create
     # 根据传递的参数创建文章
@@ -168,8 +203,13 @@ end
       render 'new'
     end
   end
-以上代码中，我们使用new对应的视图表单提交的参数创建一个新的 Post 对象，如果对象能保持成功，则显示新创建的 Post 对象，如果对象创建不成功（一般是由于验证不通过），则使用此时创建的@post实例（会包含一些错误信息）渲染new方法对应的视图，也就是app/views/posts/new.html.erb文件。这时候，在页面中就会显示相应的验证错误信息，这是由于在app/views/posts/_form.html.erb中，有如下代码的原因：
+```
 
+以上代码中，我们使用new对应的视图表单提交的参数创建一个新的 Post 对象，如果对象能保持成功，则显示新创建的 Post 对象，如果对象创建不成功（一般是由于验证不通过），则使用此时创建的@post实例（会包含一些错误信息）渲染new方法对应的视图，也就是app/views/posts/new.html.erb文件。
+
+这时候，在页面中就会显示相应的验证错误信息，这是由于在app/views/posts/_form.html.erb中，有如下代码的原因：
+
+```
     <% if @post.errors.any? %>
     <div id="error_expl" class="panel panel-danger">
       <div class="panel-heading">
@@ -184,20 +224,26 @@ end
       </div>
     </div>
   <% end %>
+``` 
+
 以上代码，会使用@post.errors.any?方法检查@post实例是否有错误信息，如果有的话则显示错误信息详情。
 
-在分析create方法时，你可能有点奇怪？为什么没有直接使用形如@post = Post.new(params[:post])的代码去创建 Post 对象，而是使用了一个私有方法post_params。这是由于，默认情况下 Rails 的 Strong Parameters 机制会防止非法参数的使用，除非我们允许这些参数。所以我们定义了post_params函数：
+在分析create方法时，你可能有点奇怪？为什么没有直接使用形如`@post = Post.new(params[:post])`的代码去创建 Post 对象，而是使用了一个私有方法post_params。这是由于，默认情况下 Rails 的 Strong Parameters 机制会防止非法参数的使用，除非我们允许这些参数。所以我们定义了post_params函数：
 
+```
  private
   # 允许params[:post][:title] 和 params[:post][:text] 被访问
   def post_params
     params.require(:post).permit(:title, :text)
   end
+```
+
 经过以上分析，相信大家对博客文章管理功能，已经一目了然了。如果你有什么疑惑的地方，建议仔细分析源代码，源代码中有比较详尽的注释。
 
 评论功能实现
 评论功能主要包括发表评论和删除评论。任何访问中都可以发表评论，只有管理员才能删除评论。所以我们在CommentsController中只需要，实现发表和删除评论的方法就可以完成以上功能，下面是CommentsController的代码（app/controllers/comments_controller.rb）的代码：
 
+```
 class CommentsController < ApplicationController
   include UsersHelper
   before_action :require_login, except: [:create]
@@ -224,11 +270,13 @@ class CommentsController < ApplicationController
     params.require(:comment).permit(:author, :content)
   end
 end
+```
+
 可以看到非常简单，和PostsController的代码非常相似。我们简单分析下create方法。在该方法中，我们首先根据传递的params[:id]参数查询对应的@post，之所以可以这么做，是因为，我们在路由中配置了post '/posts/:id/comments', to: 'comments#create', as: "create_post_comment" 这样的路由，其中:id参数就传递到create方法中。接着我们通过@post.comments.create(comment_params)的方式创建了评论，之所以可以这么做，是因为在之前的实验中，我们定义了Post和Comment模型之间的关联关系（使用has_many和belong_to方法）。
 
 那在什么视图中调用这两个方法呢？我们主要在app/views/posts/show.html.erb视图中调用这个方法，也就是现实文章详情的页面。你可以在app/views/posts/show.html.erb中发现下面的代码（部分）：
 
-
+```
 <% @post.comments.each do |comment| %>
 <!--省略了部分代码 -->
           <% if logged_in? %>
@@ -241,6 +289,7 @@ end
 <% end %>
 <%= form_for @comment, url: create_post_comment_path, :html => { :class => "form-horizontal comment" } do |f| %>
 <!--省略了部分代码 -->
+```
 以上代码主要用户再文章详情页面，显示文章相关的评论和渲染发表评论的表单。首先我们会通过@post.comments.each do |coment| 代码块显示所有相关的评论，代码块中还使用了if logged_in?方法判断管理员是否登陆，如果登陆的话，则通过link_to方法显示一个删除评论的按钮。lin_to是 Rails 内置的帮助方法，用于创建一个 <a>标签，同时我们可以自定义一些属性，比如 class。最后，我们又一次使用form_for方法渲染了创建评论的表单，这个表单的提交地址是create_post_comment_path，也就是/posts/:id/comments，对应到CommentController的create方法。
 
 使用博客
@@ -248,6 +297,7 @@ end
 
 本节实验所有相关代码位于本课程Rails基础入门代码库项目的chapter6目录中。下面我们将chapater6/blog中的博客项目运行起来。
 
+```
 $ cd ~/Code
 $ git clone  http://git.shiyanlou.com/shiyanlou/shiyanlou_cs103.git rails_base
 以上命令我们克隆了本课程的代码到rails_base目录，接着我们进入~/Code/rails_base/chapter6/blog目录，开始安装博客项目依赖的gem包：
@@ -255,14 +305,18 @@ $ git clone  http://git.shiyanlou.com/shiyanlou/shiyanlou_cs103.git rails_base
 $ cd ~/Code/rails_base/chapter5/blog-v1
 $ bundle install
 $ rake db:migrate
+```
 我们还需要创建一个管理员账户，可以通过rails console命令进行：
 
+```
 $ rails console
 irb> User.create(name: "shiyanlou", email: "support@shiyanlou.com", password: "shiyanlou")
 irb> exit
+```
 接着启动博客项目：
-
+```
 $ rails server
+```
 好了，让我们开始体验博客项目吧。
 
 此处输入图片的描述
